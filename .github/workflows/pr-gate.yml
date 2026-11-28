@@ -14,9 +14,16 @@ jobs:
       - name: Check the PR description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           python3 - <<'PY'
           import os, re, sys
+          # Dependabot cannot write Done when / Task lines. Its bumps are
+          # tracked by the repo's standing dependency task and still need
+          # green CI and Code Review before merge.
+          if (os.environ.get("PR_AUTHOR") or "") == "dependabot[bot]":
+              print("pr-gate passed (dependabot[bot] PR: Done when/Task check skipped)")
+              sys.exit(0)
           body = os.environ.get("PR_BODY") or ""
           body = body.replace("\r\n", "\n").replace("\r", "\n")
           lines = body.split("\n")
