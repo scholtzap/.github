@@ -9,4 +9,4 @@ permissions:
 
 jobs:
   pr-gate:
-    uses: scholtzap/.github/.github/workflows/pr-gate.yml@main
+    uses: ./.github/workflows/pr-gate.yml
