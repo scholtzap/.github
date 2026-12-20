@@ -229,7 +229,8 @@ class PrGateTests(unittest.TestCase):
     def test_workflow_runs_extracted_script(self) -> None:
         text = WORKFLOW.read_text()
         self.assertIn("scripts/pr_gate.py", text)
-        self.assertIn("github.job_workflow_sha", text)
+        self.assertIn("github.repository == 'scholtzap/.github' && github.sha || 'main'", text)
+        self.assertNotIn("github.job_workflow_sha", text)
         self.assertIn("repository: scholtzap/.github", text)
         self.assertNotIn("python3 - <<'PY'", text)
 

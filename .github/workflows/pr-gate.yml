@@ -12,13 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Check out this repository at the reusable-workflow commit so callers
-      # run the same checker that landed with that workflow revision.
+      # Self-PRs in this repo test the PR commit. External callers check out
+      # main, because github.sha is the caller repository's merge commit.
       - name: Check out the shared gate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: scholtzap/.github
-          ref: ${{ github.job_workflow_sha || github.sha }}
+          ref: ${{ github.repository == 'scholtzap/.github' && github.sha || 'main' }}
           persist-credentials: false
           sparse-checkout: |
             scripts/pr_gate.py
