@@ -10,9 +10,9 @@ The job `pr-gate` fails the pull request when any of these are true:
 
 - the first non-empty line of the description does not start with `Done when:`
 - no `Task:` line contains a board Task ID (`PROJECT-TASK`)
-- a line contains `- [ ]` without `follow-up: #<number>` on that same line
+- a real markdown task-list item is unticked and that same line has no `follow-up: #<number>`
 
-The placeholder example `e.g. 3BO-OFFLINE-CLASS` does not count as a Task ID.
+Full-line HTML comments, including Cursor's `<!-- CURSOR_AGENT_PR_BODY_BEGIN -->` / `END` wrapper, are ignored. A finish line or Task ID that exists only inside a comment does not count. The placeholder example `e.g. 3BO-OFFLINE-CLASS` does not count as a Task ID. The checker lives in `scripts/pr_gate.py`; `python3 -m unittest discover -s tests -v` is the local proof.
 
 ## Caller
 
