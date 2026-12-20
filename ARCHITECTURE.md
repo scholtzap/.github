@@ -11,10 +11,13 @@ This section provides a high-level overview of the project's directory and file 
 │   └── workflows/
 │       ├── pr-gate.yml            # reusable workflow_call gate
 │       ├── pr-gate-caller.yml     # caller used by this repo's own PRs
-│       └── ci.yml                 # trivial required check named ci
+│       └── ci.yml                 # required check: unit tests + gitleaks
 ├── scripts/
 │   ├── apply-rulesets.sh          # entry point
-│   └── apply-rulesets.py          # gh api ruleset + auto-merge rollout
+│   ├── apply-rulesets.py          # gh api ruleset + auto-merge rollout
+│   └── pr_gate.py                 # PR description checker
+├── tests/
+│   └── test_pr_gate.py            # comment-wrap, incomplete-body, checkbox cases
 ├── AGENTS.md
 ├── ARCHITECTURE.md
 ├── MISTAKES.md
@@ -55,9 +58,9 @@ N/A — this repo has no frontend.
 
 Name: pr-gate
 
-Description: Reusable GitHub Actions workflow. Fails when the PR description has no finish line, no board Task ID, or an unticked test-plan line without a follow-up issue.
+Description: Reusable GitHub Actions workflow. Fails when the PR description has no finish line, no board Task ID, or an unticked markdown task-list item without a follow-up issue. Full-line HTML comments are skipped so Cursor-wrapped descriptions still pass.
 
-Technologies: GitHub Actions, Python 3 on the runner
+Technologies: GitHub Actions, Python 3.12, `scripts/pr_gate.py`
 
 Deployment: GitHub-hosted `ubuntu-latest`, called via `workflow_call`
 
@@ -107,7 +110,7 @@ Cloud Provider: GitHub
 
 Key Services Used: Actions, repository rulesets, community health files
 
-CI/CD Pipeline: `.github/workflows/ci.yml` (job name `ci`) and `.github/workflows/pr-gate-caller.yml`
+CI/CD Pipeline: `.github/workflows/ci.yml` (job name `ci`: unit tests and gitleaks) and `.github/workflows/pr-gate-caller.yml`
 
 Monitoring & Logging: GitHub Actions logs. No separate monitor.
 
@@ -125,9 +128,9 @@ Key Security Tools/Practices: Public repo on purpose so the reusable workflow ca
 
 Local Setup Instructions: `gh auth status`, then `bash scripts/apply-rulesets.sh --dry-run`
 
-Testing Frameworks: The proof is a throwaway pull request. `ci` echoes a line. `pr-gate` is exercised by editing the PR body.
+Testing Frameworks: `python3 -m unittest discover -s tests -v`. The required `ci` job runs those tests and a pinned gitleaks scan. `pr-gate` is also exercised by the pull request body.
 
-Code Quality Tools: N/A
+Code Quality Tools: gitleaks 8.30.1, SHA-pinned GitHub Actions
 
 ## 9. Future Considerations / Roadmap
 
@@ -141,7 +144,7 @@ Repository URL: https://github.com/scholtzap/.github
 
 Primary Contact/Team: scholtzap
 
-Date of Last Update: 2026-10-20
+Date of Last Update: 2026-12-20
 
 ## 11. Glossary / Acronyms
 

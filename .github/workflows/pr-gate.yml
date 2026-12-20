@@ -10,70 +10,20 @@ jobs:
   pr-gate:
     name: pr-gate
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
+      # Check out this repository at the reusable-workflow commit so callers
+      # run the same checker that landed with that workflow revision.
+      - name: Check out the shared gate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: scholtzap/.github
+          ref: ${{ github.job_workflow_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pr_gate.py
       - name: Check the PR description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
-          # Dependabot cannot write Done when / Task lines. Its bumps are
-          # tracked by the repo's standing dependency task and still need
-          # green CI and Code Review before merge.
-          if (os.environ.get("PR_AUTHOR") or "") == "dependabot[bot]":
-              print("pr-gate passed (dependabot[bot] PR: Done when/Task check skipped)")
-              sys.exit(0)
-          body = os.environ.get("PR_BODY") or ""
-          body = body.replace("\r\n", "\n").replace("\r", "\n")
-          # Cursor may wrap its current description and leave older text around it.
-          begin = "<!-- CURSOR_AGENT_PR_BODY_BEGIN -->"
-          end = "<!-- CURSOR_AGENT_PR_BODY_END -->"
-
-          def hide_comment(match):
-              comment = match[0]
-              if comment.strip() in (begin, end):
-                  return comment
-              return "\n" * comment.count("\n")
-
-          body = re.sub(r"^[ \t]*<!--(?:(?!-->)[\s\S])*-->[ \t]*$",
-                        hide_comment, body, flags=re.MULTILINE)
-          lines = body.split("\n")
-          markers = [line.strip() for line in lines]
-          visible = ["" if line.strip() in (begin, end) else line for line in lines]
-          description = visible
-          if begin in markers:
-              start = markers.index(begin) + 1
-              if end in markers[start:]:
-                  description = visible[start:markers.index(end, start)]
-
-          nonempty = [line for line in description if line.strip()]
-          errors = []
-          if not nonempty or not nonempty[0].lstrip().startswith("Done when:"):
-              errors.append("first non-empty line must start with 'Done when:'")
-          task_id = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)+")
-          found_task = False
-          for line in description:
-              if "Task:" not in line:
-                  continue
-              scrubbed = re.sub(r"e\.g\.\s*[A-Z0-9]+(?:-[A-Z0-9]+)+", "", line)
-              after = scrubbed.split("Task:", 1)[1]
-              if task_id.search(after):
-                  found_task = True
-                  break
-          if not found_task:
-              errors.append("missing Task: line with a board Task ID like PROJECT-TASK")
-          follow = re.compile(r"follow-up:\s*#\d+")
-          # Visible checklist items still count anywhere in the PR body.
-          for number, line in enumerate(visible, 1):
-              if "- [ ]" in line and not follow.search(line):
-                  errors.append(
-                      f"line {number} has an unticked item without follow-up: #<number>"
-                  )
-          if errors:
-              print("pr-gate failed:")
-              for error in errors:
-                  print(f"- {error}")
-              sys.exit(1)
-          print("pr-gate passed")
-          PY
+        run: python3 scripts/pr_gate.py
