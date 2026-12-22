@@ -14,4 +14,6 @@ This repo holds the shared PR template and the reusable `pr-gate` workflow. Prod
 ## Commands
 
 - Re-apply branch rulesets: `bash scripts/apply-rulesets.sh --pr-gate-context "<check name>"`
+- Test: `python3 -m unittest discover -s tests`
+- Check a PR description locally: `README.md`, "Check a description before you open the pull request"
 - Map: `ARCHITECTURE.md`

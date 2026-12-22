@@ -17,7 +17,7 @@ This section provides a high-level overview of the project's directory and file 
 │   ├── apply-rulesets.py          # gh api ruleset + auto-merge rollout
 │   └── pr_gate.py                 # PR description checker
 ├── tests/
-│   └── test_pr_gate.py            # comment-wrap, incomplete-body, checkbox cases
+│   └── test_pr_gate.py            # descriptions, test plan rules, changed-file lookup
 ├── AGENTS.md
 ├── ARCHITECTURE.md
 ├── MISTAKES.md
@@ -37,7 +37,7 @@ Provide a simple block diagram (e.g., a C4 Model Level 1: System Context diagram
 [caller .github/workflows/pr-gate.yml]
         |
         v
-[scholtzap/.github reusable workflow] -- reads github.event.pull_request.body
+[scholtzap/.github reusable workflow] -- reads the PR body, and the changed files from the compare API
         |
         v
 [check context pr-gate] --> [branch ruleset on the trunk] --> [squash auto-merge]
@@ -58,7 +58,7 @@ N/A — this repo has no frontend.
 
 Name: pr-gate
 
-Description: Reusable GitHub Actions workflow. Fails when the PR description has no finish line, no board Task ID, or an unticked markdown task-list item without a follow-up issue. Full-line HTML comments are skipped so Cursor-wrapped descriptions still pass.
+Description: Reusable GitHub Actions workflow. Fails when the PR description has no finish line, no board Task ID, an unticked markdown task-list item without a follow-up issue, a ticked item with one, or a code change with no test plan. Pull requests that change only docs or images need no test plan, and an unreadable file list never blocks. Full-line HTML comments are skipped so Cursor-wrapped descriptions still pass.
 
 Technologies: GitHub Actions, Python 3.12, `scripts/pr_gate.py`
 
@@ -100,7 +100,7 @@ Purpose: N/A
 
 Service Name 1: GitHub REST (`gh api`)
 
-Purpose: Read workflows, write rulesets, enable auto-merge and squash-only merges.
+Purpose: Read workflows, write rulesets, enable auto-merge and squash-only merges. `pr_gate.py` reads a pull request's changed files from the compare API, which needs only `contents: read`.
 
 Integration Method: REST via the `gh` CLI. No secrets are stored in this repo.
 
@@ -120,7 +120,7 @@ Authentication: `gh` user token on the operator machine. The workflow itself req
 
 Authorization: Rulesets apply to admins as well (no bypass actor).
 
-Data Encryption: GitHub in transit. The workflow reads only the pull request body.
+Data Encryption: GitHub in transit. The workflow reads the pull request body and the names of its changed files. It uses the caller's read-only job token and sends it only to the GitHub API.
 
 Key Security Tools/Practices: Public repo on purpose so the reusable workflow can be called from other private repositories. Do not commit credentials here.
 
@@ -144,7 +144,7 @@ Repository URL: https://github.com/scholtzap/.github
 
 Primary Contact/Team: scholtzap
 
-Date of Last Update: 2026-12-20
+Date of Last Update: 2026-12-22
 
 ## 11. Glossary / Acronyms
 
