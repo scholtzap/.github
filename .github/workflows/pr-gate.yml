@@ -22,8 +22,23 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/pr_gate.py
+            scripts/check_no_auto_merge.py
       - name: Check the PR description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: python3 scripts/pr_gate.py
+      - name: Check out the PR branch
+        if: github.event.pull_request.base.sha != '' && github.event.pull_request.head.sha != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .pr-repo
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check diff for added auto-merge instructions
+        if: github.event.pull_request.base.sha != '' && github.event.pull_request.head.sha != ''
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check_no_auto_merge.py --repo .pr-repo --base "$BASE_SHA" --head "$HEAD_SHA"
